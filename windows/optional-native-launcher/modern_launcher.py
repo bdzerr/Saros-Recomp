@@ -195,7 +195,7 @@ def _save_all(kit, payload, save_gui_settings):
             upscaler = values["upscaling", "upscaler"]
             env_data["KYTY_PSSR_UPSCALER"] = "DLSS" if upscaler == "dlss" else "LINEAR"
             env_data["KYTY_DLSS_PRESET"] = values["upscaling", "dlss_preset"]
-            env_data["KYTY_DLSS_FG"] = "1" if values["upscaling", "frame_gen"] == "on" else "0"
+            env_data["KYTY_DLSS_FG"] = "1" if (upscaler == "dlss" and values["upscaling", "frame_gen"] == "on") else "0"
             env_data["KYTY_HDR"] = "1" if values["display", "hdr"] == "auto" else "0"
             if values["display", "hdr"] == "sdr":
                 env_data["APS5_FORCE_SDR"] = "1"

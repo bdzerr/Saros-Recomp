@@ -467,7 +467,7 @@
             <div class="field"><label>Effects &amp; Volumetrics</label><select id="effects" class="gfx-watch"></select></div>
             <div class="field"><label>Texture Filtering</label><select id="textureFilter"></select></div>
             <div class="field"><label>Anisotropic Filtering</label><select id="anisotropic"></select></div>
-            <div class="field"><label>Anti-Aliasing (Base)</label><select id="antiAliasing"></select></div>
+            <div class="field"><label>Anti-Aliasing (Base) <span id="aaNote" style="color:var(--accent);font-weight:500;margin-left:6px;"></span></label><select id="antiAliasing"></select></div>
             <div class="field"><label>Ambient Occlusion</label><select id="ambientOcclusion"></select></div>
           </div>
         </div>
@@ -496,8 +496,8 @@
             <div class="field">
               <label>Upscaler</label>
               <select id="upscaler" class="gfx-watch">
-                <option value="dlss">NVIDIA DLSS</option>
-                <option value="native">Native (No Upscaling)</option>
+                <option value="dlss">NVIDIA DLSS 4</option>
+                <option value="native">Native / Linear (No DLSS — AMD / Intel)</option>
               </select>
             </div>
             <div class="field">
@@ -682,15 +682,29 @@ function getOutputRes() {
 function updateStack() {
   const [ow, oh] = getOutputRes();
   const up = $("upscaler").value;
+  const isDlss = up === "dlss";
+
+  // Prevent double-AA when DLSS is active; disable NVIDIA-only controls when Native/AMD/Intel is selected
+  $("antiAliasing").disabled = isDlss;
+  $("antiAliasing").style.opacity = isDlss ? "0.45" : "1";
+  $("aaNote").textContent = isDlss ? "(Handled by DLSS 4 — no double-AA)" : "";
+  $("dlssMode").disabled = !isDlss;
+  $("dlssMode").style.opacity = isDlss ? "1" : "0.45";
+  $("dlssPreset").disabled = !isDlss;
+  $("dlssPreset").style.opacity = isDlss ? "1" : "0.45";
+  $("frameGen").disabled = !isDlss;
+  $("frameGen").style.opacity = isDlss ? "1" : "0.45";
+  if (!isDlss) $("frameGen").value = "off";
+
   const dm = $("dlssMode").value;
-  const pct = up === "native" ? 100.0 : (DLSS_PCT[dm] || 66.7);
+  const pct = !isDlss ? 100.0 : (DLSS_PCT[dm] || 66.7);
   const iw = Math.round(ow * pct / 100.0);
   const ih = Math.round(oh * pct / 100.0);
   $("stackRes").textContent = `${iw}×${ih} → ${ow}×${oh}`;
   $("stackPreset").textContent = currentPreset.toUpperCase();
   const presetLetter = $("dlssPreset").value;
-  $("stackDlss").textContent = up === "native" ? "Native (100%)" : `DLSS ${presetLetter} · ${dm.replace("_"," ")}`;
-  $("stackFg").textContent = $("frameGen").value === "on" ? "2× + Reflex" : "Off";
+  $("stackDlss").textContent = !isDlss ? "Native / Linear (100%)" : `DLSS ${presetLetter} · ${dm.replace("_"," ")}`;
+  $("stackFg").textContent = (isDlss && $("frameGen").value === "on") ? "2× + Reflex" : "Off";
   $("stackRt").textContent = $("rtReflections").checked ? "Hardware RT ON" : "SSR Only";
   $("stackHdr").textContent = $("hdrMode").value === "auto" ? "Native HDR10 PQ" : "Force SDR";
   const cap = $("frameLimit").value === "0" ? "Uncapped" : ($("frameLimit").value === "default" ? "Default" : $("frameLimit").value + " FPS");
@@ -698,8 +712,8 @@ function updateStack() {
 
   const badges = [];
   if ($("hdrMode").value === "auto") badges.push(`<span class="pill accent">HDR10 PQ</span>`);
-  if (up === "dlss") badges.push(`<span class="pill accent">DLSS ${presetLetter} · ${pct}%</span>`);
-  if ($("frameGen").value === "on") badges.push(`<span class="pill ok">FG 2×</span>`);
+  if (isDlss) badges.push(`<span class="pill accent">DLSS ${presetLetter} · ${pct}%</span>`);
+  if (isDlss && $("frameGen").value === "on") badges.push(`<span class="pill ok">FG 2×</span>`);
   if ($("rtReflections").checked) badges.push(`<span class="pill accent">RT Reflections</span>`);
   badges.push(`<span class="pill">${currentPreset.toUpperCase()}</span>`);
   $("heroBadges").innerHTML = badges.join("");
