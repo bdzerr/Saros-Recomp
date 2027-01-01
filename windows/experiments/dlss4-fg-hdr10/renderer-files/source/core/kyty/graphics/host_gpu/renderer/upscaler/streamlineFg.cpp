@@ -475,9 +475,15 @@ bool EvaluateDlssAndFg(vk::CommandBuffer command, const Pssr::Request& request,
 	}
 
 	if (g_slDLSSGSetOptions != nullptr && !g_dlssg_enabled.exchange(true, std::memory_order_acq_rel)) {
+		uint32_t req_mult = 2;
+		if (const char* mult_env = std::getenv("KYTY_DLSS_FG_MULT"); mult_env != nullptr && mult_env[0] != '\0') {
+			const unsigned long parsed = std::strtoul(mult_env, nullptr, 10);
+			if (parsed >= 2 && parsed <= 4) req_mult = static_cast<uint32_t>(parsed);
+		}
+		uint32_t num_gen = req_mult - 1u; // 1 = 2x, 2 = 3x, 3 = 4x
 		sl::DLSSGOptions opts {};
 		opts.mode                 = sl::DLSSGMode::eOn;
-		opts.numFramesToGenerate  = 1; // 2x Frame Generation
+		opts.numFramesToGenerate  = num_gen;
 		opts.queueParallelismMode = sl::DLSSGQueueParallelismMode::eBlockNoClientQueues;
 		opts.mvecDepthWidth       = request.width;
 		opts.mvecDepthHeight     = request.height;
@@ -485,9 +491,20 @@ bool EvaluateDlssAndFg(vk::CommandBuffer command, const Pssr::Request& request,
 		opts.colorHeight         = inputs.output.height;
 		opts.mvecBufferFormat    = static_cast<uint32_t>(inputs.motion.format);
 		opts.depthBufferFormat   = static_cast<uint32_t>(inputs.depth.format);
+		uint32_t max_gen = 1u;
+		if (g_slDLSSGGetState != nullptr) {
+			sl::DLSSGState st {};
+			if (g_slDLSSGGetState(viewport, st, &opts) == sl::Result::eOk && st.numFramesToGenerateMax >= 1u) {
+				max_gen = st.numFramesToGenerateMax;
+			}
+		}
+		if (opts.numFramesToGenerate > max_gen) {
+			opts.numFramesToGenerate = max_gen;
+		}
 		const auto r = g_slDLSSGSetOptions(viewport, opts);
 		Log::WriteToConsoleAndLog(fmt::format(
-		    "Streamline: DLSS-G 2x enabled ({}x{} -> {}x{}, result={})\n",
+		    "Streamline: DLSS-G {}x enabled (requested {}x, GPU max {}x, {}x{} -> {}x{}, result={})\n",
+		    opts.numFramesToGenerate + 1u, req_mult, max_gen + 1u,
 		    request.width, request.height, inputs.output.width, inputs.output.height,
 		    static_cast<int>(r)));
 	}
