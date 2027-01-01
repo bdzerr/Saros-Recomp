@@ -518,6 +518,8 @@
               <label>DLSS Frame Generation</label>
               <select id="frameGen" class="gfx-watch">
                 <option value="on">2× Frame Generation (with Reflex Boost)</option>
+                <option value="3x">3× Multi-Frame Gen (RTX 50-series + Reflex)</option>
+                <option value="4x">4× Multi-Frame Gen (RTX 50-series + Reflex)</option>
                 <option value="off">Off</option>
               </select>
             </div>
@@ -704,7 +706,9 @@ function updateStack() {
   $("stackPreset").textContent = currentPreset.toUpperCase();
   const presetLetter = $("dlssPreset").value;
   $("stackDlss").textContent = !isDlss ? "Native / Linear (100%)" : `DLSS ${presetLetter} · ${dm.replace("_"," ")}`;
-  $("stackFg").textContent = (isDlss && $("frameGen").value === "on") ? "2× + Reflex" : "Off";
+  const fgVal = $("frameGen").value;
+  const fgMult = fgVal === "4x" ? "4×" : (fgVal === "3x" ? "3×" : "2×");
+  $("stackFg").textContent = (isDlss && fgVal !== "off") ? `${fgMult} + Reflex` : "Off";
   $("stackRt").textContent = $("rtReflections").checked ? "Hardware RT ON" : "SSR Only";
   $("stackHdr").textContent = $("hdrMode").value === "auto" ? "Native HDR10 PQ" : "Force SDR";
   const cap = $("frameLimit").value === "0" ? "Uncapped" : ($("frameLimit").value === "default" ? "Default" : $("frameLimit").value + " FPS");
@@ -713,7 +717,7 @@ function updateStack() {
   const badges = [];
   if ($("hdrMode").value === "auto") badges.push(`<span class="pill accent">HDR10 PQ</span>`);
   if (isDlss) badges.push(`<span class="pill accent">DLSS ${presetLetter} · ${pct}%</span>`);
-  if (isDlss && $("frameGen").value === "on") badges.push(`<span class="pill ok">FG 2×</span>`);
+  if (isDlss && fgVal !== "off") badges.push(`<span class="pill ok">FG ${fgMult}</span>`);
   if ($("rtReflections").checked) badges.push(`<span class="pill accent">RT Reflections</span>`);
   badges.push(`<span class="pill">${currentPreset.toUpperCase()}</span>`);
   $("heroBadges").innerHTML = badges.join("");

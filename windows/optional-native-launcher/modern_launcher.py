@@ -195,7 +195,10 @@ def _save_all(kit, payload, save_gui_settings):
             upscaler = values["upscaling", "upscaler"]
             env_data["KYTY_PSSR_UPSCALER"] = "DLSS" if upscaler == "dlss" else "LINEAR"
             env_data["KYTY_DLSS_PRESET"] = values["upscaling", "dlss_preset"]
-            env_data["KYTY_DLSS_FG"] = "1" if (upscaler == "dlss" and values["upscaling", "frame_gen"] == "on") else "0"
+            fg_val = values["upscaling", "frame_gen"]
+            fg_on = (upscaler == "dlss" and fg_val != "off")
+            env_data["KYTY_DLSS_FG"] = "1" if fg_on else "0"
+            env_data["KYTY_DLSS_FG_MULT"] = "4" if fg_val == "4x" else ("3" if fg_val == "3x" else "2")
             env_data["KYTY_HDR"] = "1" if values["display", "hdr"] == "auto" else "0"
             if values["display", "hdr"] == "sdr":
                 env_data["APS5_FORCE_SDR"] = "1"
@@ -205,6 +208,14 @@ def _save_all(kit, payload, save_gui_settings):
                 env_data["KYTY_FRAME_CENSUS"] = "1"
             else:
                 env_data.pop("KYTY_FRAME_CENSUS", None)
+            dlss_dir = (Path(ws) if ws else (kit / "Saros Windows")) / "dlss"
+            sl_dir = (Path(ws) if ws else (kit / "Saros Windows")) / "streamline"
+            if not dlss_dir.is_dir():
+                dlss_dir = kit / "Saros Windows" / "dlss"
+            if not sl_dir.is_dir():
+                sl_dir = kit / "Saros Windows" / "streamline"
+            env_data["KYTY_DLSS_FOLDER"] = str(dlss_dir)
+            env_data["KYTY_STREAMLINE_FOLDER"] = str(sl_dir)
             perf_env.write_text(json.dumps(env_data, indent=2) + "\n", encoding="utf-8")
         except Exception:
             pass
